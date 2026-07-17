@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Torainto Academy | نظام إدارة الأكاديمية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root{
+  --bg:#0B0B0B;
+  --bg-elevated:#131313;
+  --bg-card:#161616;
+  --bg-glass:rgba(255,255,255,0.035);
+  --bg-glass-strong:rgba(255,255,255,0.06);
+  --gold:#D4AF37;
+  --gold-light:#EBD48C;
+  --gold-dim:#8A712A;
+  --white:#FFFFFF;
+  --text-dim:rgba(255,255,255,0.58);
+  --text-faint:rgba(255,255,255,0.35);
+  --green:#3BC17A;
+  --yellow:#E8B93B;
+  --red:#E15656;
+  --border-glass:rgba(212,175,55,0.14);
+  --border-glass-strong:rgba(212,175,55,0.32);
+  --shadow-soft:0 10px 30px rgba(0,0,0,0.45);
+  --shadow-deep:0 20px 60px rgba(0,0,0,0.6);
+  --radius-lg:20px;
+  --radius-md:14px;
+  --radius-sm:9px;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{
+  font-family:'Cairo',Tahoma,'Segoe UI',sans-serif;
+  background:
+    radial-gradient(ellipse 900px 500px at 85% -10%, rgba(212,175,55,0.08), transparent 60%),
+    radial-gradient(ellipse 700px 500px at 5% 110%, rgba(212,175,55,0.05), transparent 60%),
+    var(--bg);
+  color:var(--white);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+::selection{background:var(--gold);color:#0B0B0B;}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(212,175,55,0.35);border-radius:10px;}
+::-webkit-scrollbar-thumb:hover{background:rgba(212,175,55,0.55);}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+
+/* Pitch-stitch divider — signature motif: dashed gold line like a pitch marking */
+.pitch-divider{
+  height:1px;
+  margin:18px 0;
+  background-image:repeating-linear-gradient(90deg, rgba(212,175,55,0.55) 0 10px, transparent 10px 20px);
+  opacity:0.6;
+}
+
+/* ============================================================
+   LOADING SCREEN
+   ============================================================ */
+#loadingScreen{
+  position:fixed;inset:0;z-index:9999;
+  background:var(--bg);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:22px;
+  transition:opacity .5s var(--ease), visibility .5s var(--ease);
+}
+#loadingScreen.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+.loader-ball{
+  width:64px;height:64px;border-radius:50%;
+  border:3px solid var(--border-glass);
+  border-top-color:var(--gold);
+  animation:spin 1s linear infinite;
+  position:relative;
+}
+.loader-ball::after{
+  content:'';position:absolute;inset:14px;border-radius:50%;
+  border:2px dashed rgba(212,175,55,0.4);
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loader-text{color:var(--gold-light);letter-spacing:2px;font-weight:600;font-size:14px;}
+
+/* ============================================================
+   LOGIN SCREEN
+   ============================================================ */
+#loginScreen{
+  position:fixed;inset:0;z-index:500;
+  display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(ellipse 1000px 600px at 50% 0%, rgba(212,175,55,0.09), transparent 60%),
+    var(--bg);
+}
+.login-card{
+  width:min(420px, 90vw);
+  background:linear-gradient(180deg, var(--bg-glass-strong), var(--bg-glass));
+  border:1px solid var(--border-glass-strong);
+  border-radius:var(--radius-lg);
+  padding:44px 38px 36px;
+  box-shadow:var(--shadow-deep);
+  backdrop-filter:blur(18px);
+  animation:riseIn .6s var(--ease);
+}
+@keyframes riseIn{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+.login-crest{
+  width:76px;height:76px;margin:0 auto 18px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, var(--gold-light), var(--gold) 60%, var(--gold-dim));
+  display:flex;align-items:center;justify-content:center;font-size:34px;
+  box-shadow:0 0 0 6px rgba(212,175,55,0.08), 0 10px 30px rgba(212,175,55,0.25);
+}
+.login-title{text-align:center;font-size:24px;font-weight:800;letter-spacing:.5px;}
+.login-sub{text-align:center;color:var(--text-dim);font-size:13.5px;margin-top:6px;margin-bottom:28px;}
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:13px;color:var(--text-dim);margin-bottom:7px;font-weight:600;}
+.field input, .field select, .field textarea{
+  width:100%;padding:13px 15px;border-radius:var(--radius-sm);
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.09);
+  color:var(--white);font-size:14.5px;
+  transition:border-color .2s var(--ease), background .2s var(--ease);
+}
+.field input:focus, .field select:focus, .field textarea:focus{
+  border-color:var(--gold);background:rgba(212,175,55,0.06);
+}
+.field textarea{resize:vertical;min-height:80px;}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:13px 20px;border-radius:var(--radius-sm);border:none;
+  font-weight:700;font-size:14.5px;transition:transform .18s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease);
+}
+.btn-gold{background:linear-gradient(135deg, var(--gold-light), var(--gold));color:#151204;box-shadow:0 8px 22px rgba(212,175,55,0.25);}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(212,175,55,0.35);}
+.btn-ghost{background:rgba(255,255,255,0.05);color:var(--white);border:1px solid rgba(255,255,255,0.1);}
+.btn-ghost:hover{background:rgba(255,255,255,0.09);}
+.btn-danger{background:rgba(225,86,86,0.15);color:#ff9d9d;border:1px solid rgba(225,86,86,0.35);}
+.btn-danger:hover{background:rgba(225,86,86,0.25);}
+.btn-block{width:100%;}
+.login-error{
+  color:#ff9d9d;background:rgba(225,86,86,0.1);border:1px solid rgba(225,86,86,0.3);
+  padding:10px 14px;border-radius:var(--radius-sm);font-size:13px;margin-bottom:14px;
+  display:none;align-items:center;gap:8px;
+}
+.login-error.show{display:flex;animation:shake .35s;}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+
+/* ============================================================
+   APP SHELL
+   ============================================================ */
+#appShell{display:none;min-height:100vh;}
+#appShell.active{display:block;}
+
+.sidebar{
+  position:fixed;top:0;right:0;bottom:0;width:264px;z-index:200;
+  background:linear-gradient(180deg, #101010, #0a0a0a);
+  border-left:1px solid var(--border-glass);
+  padding:26px 18px;display:flex;flex-direction:column;gap:4px;
+  overflow-y:auto;
+}
+.sidebar-brand{display:flex;align-items:center;gap:12px;padding:6px 10px 22px;}
+.brand-crest{
+  width:42px;height:42px;border-radius:50%;flex-shrink:0;
+  background:radial-gradient(circle at 35% 30%, var(--gold-light), var(--gold) 60%, var(--gold-dim));
+  display:flex;align-items:center;justify-content:center;font-size:19px;
+  box-shadow:0 0 0 4px rgba(212,175,55,0.08);
+}
+.brand-name{font-weight:800;font-size:16.5px;letter-spacing:.3px;}
+.brand-sub{font-size:11px;color:var(--text-faint);letter-spacing:1px;}
+
+.nav-item{
+  display:flex;align-items:center;gap:13px;padding:12.5px 14px;border-radius:var(--radius-sm);
+  color:var(--text-dim);font-size:14.5px;font-weight:600;transition:all .2s var(--ease);position:relative;
+}
+.nav-item .nav-icon{font-size:18px;width:22px;text-align:center;}
+.nav-item:hover{background:rgba(255,255,255,0.04);color:var(--white);}
+.nav-item.active{
+  background:linear-gradient(90deg, rgba(212,175,55,0.16), rgba(212,175,55,0.03));
+  color:var(--gold-light);
+  box-shadow:inset 3px 0 0 var(--gold);
+}
+.nav-section-label{font-size:11px;color:var(--text-faint);letter-spacing:1.5px;margin:16px 14px 8px;font-weight:700;}
+.sidebar-footer{margin-top:auto;padding-top:14px;}
+
+.main-area{margin-right:264px;min-height:100vh;display:flex;flex-direction:column;}
+.navbar{
+  height:74px;flex-shrink:0;display:flex;align-items:center;gap:18px;
+  padding:0 30px;position:sticky;top:0;z-index:150;
+  background:rgba(11,11,11,0.75);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border-glass);
+}
+.hamburger{display:none;width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);align-items:center;justify-content:center;font-size:18px;color:var(--white);}
+.search-wrap{position:relative;flex:1;max-width:420px;}
+.search-wrap input{
+  width:100%;padding:11px 44px 11px 16px;border-radius:12px;
+  background:rgba(255,255,255,0.045);border:1px solid rgba(255,255,255,0.09);
+  color:var(--white);font-size:14px;
+}
+.search-wrap input:focus{border-color:var(--gold);}
+.search-icon{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--text-faint);font-size:15px;}
+.navbar-right{margin-right:auto;display:flex;align-items:center;gap:14px;}
+.navbar-date{font-size:13px;color:var(--text-dim);text-align:left;}
+.navbar-date b{color:var(--gold-light);display:block;font-size:13.5px;}
+.user-chip{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:30px;}
+.user-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--gold-light),var(--gold));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#151204;}
+.user-name{font-size:13.5px;font-weight:700;}
+.logout-btn{width:38px;height:38px;border-radius:10px;background:rgba(225,86,86,0.1);border:1px solid rgba(225,86,86,0.25);color:#ff9d9d;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.logout-btn:hover{background:rgba(225,86,86,0.2);}
+
+.page{padding:28px 32px 60px;animation:fadeUp .4s var(--ease);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.page-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:6px;}
+.page-title{font-size:24px;font-weight:800;}
+.page-title small{display:block;font-size:13px;color:var(--text-dim);font-weight:500;margin-top:4px;}
+
+/* ============================================================
+   CARDS / GRID / COMPONENTS
+   ============================================================ */
+.glass-card{
+  background:var(--bg-glass);
+  border:1px solid var(--border-glass);
+  border-radius:var(--radius-lg);
+  backdrop-filter:blur(10px);
+  box-shadow:var(--shadow-soft);
+  transition:transform .25s var(--ease), border-color .25s var(--ease), box-shadow .25s var(--ease);
+}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:20px;}
+.stat-card{
+  padding:22px;position:relative;overflow:hidden;cursor:default;
+}
+.stat-card.clickable{cursor:pointer;}
+.stat-card:hover{transform:translateY(-4px);border-color:var(--border-glass-strong);}
+.stat-icon{font-size:26px;margin-bottom:14px;display:inline-block;}
+.stat-value{font-size:30px;font-weight:800;line-height:1;}
+.stat-label{font-size:13px;color:var(--text-dim);margin-top:8px;font-weight:600;}
+.stat-glow{position:absolute;width:120px;height:120px;border-radius:50%;background:var(--gold);opacity:0.06;top:-40px;left:-40px;filter:blur(20px);}
+
+.section-block{margin-top:32px;}
+.section-title{font-size:17px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:10px;}
+
+/* Attendance ring — signature gauge element */
+.ring-wrap{position:relative;width:56px;height:56px;flex-shrink:0;}
+.ring-wrap svg{transform:rotate(-90deg);}
+.ring-bg{fill:none;stroke:rgba(255,255,255,0.08);stroke-width:5;}
+.ring-fg{fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset 1s var(--ease);}
+.ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--gold-light);}
+
+.players-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;margin-top:18px;}
+.player-card{
+  padding:18px;display:flex;flex-direction:column;gap:12px;cursor:pointer;
+}
+.player-card:hover{transform:translateY(-3px);border-color:var(--border-glass-strong);}
+.player-top{display:flex;align-items:center;gap:13px;}
+.player-photo{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--border-glass-strong);flex-shrink:0;background:#1c1c1c;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--gold-light);font-size:17px;}
+.player-name{font-weight:700;font-size:15px;}
+.player-year{font-size:12px;color:var(--text-dim);}
+.player-stats-row{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--text-dim);}
+.badge{padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.badge-green{background:rgba(59,193,122,0.14);color:var(--green);}
+.badge-yellow{background:rgba(232,185,59,0.14);color:var(--yellow);}
+.badge-red{background:rgba(225,86,86,0.14);color:#ff9d9d;}
+.player-meta-line{font-size:12px;color:var(--text-faint);}
+
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-dim);}
+.empty-state .empty-icon{font-size:44px;margin-bottom:14px;opacity:.7;}
+.empty-state .empty-title{font-size:16px;font-weight:700;color:var(--white);margin-bottom:6px;}
+
+.year-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:18px;}
+.year-card{padding:24px 12px;text-align:center;cursor:pointer;}
+.year-card:hover{transform:translateY(-4px);border-color:var(--border-glass-strong);}
+.year-num{font-size:26px;font-weight:800;color:var(--gold-light);}
+.year-count{font-size:12.5px;color:var(--text-dim);margin-top:6px;}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;}
+.tab-btn{
+  padding:10px 18px;border-radius:30px;background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.09);color:var(--text-dim);font-size:13.5px;font-weight:700;
+  transition:all .2s var(--ease);
+}
+.tab-btn.active{background:linear-gradient(135deg, var(--gold-light), var(--gold));color:#151204;border-color:transparent;}
+.tab-btn:hover:not(.active){background:rgba(255,255,255,0.08);color:var(--white);}
+
+.table-wrap{overflow-x:auto;margin-top:16px;border-radius:var(--radius-lg);border:1px solid var(--border-glass);}
+table{width:100%;border-collapse:collapse;min-width:600px;}
+th{text-align:right;padding:14px 18px;font-size:12.5px;color:var(--text-dim);background:rgba(255,255,255,0.02);font-weight:700;border-bottom:1px solid var(--border-glass);}
+td{padding:14px 18px;font-size:13.5px;border-bottom:1px solid rgba(255,255,255,0.05);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(255,255,255,0.02);}
+
+.attendance-btn-group{display:flex;gap:8px;}
+.att-btn{padding:8px 14px;border-radius:9px;font-size:12.5px;font-weight:700;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.03);color:var(--text-dim);transition:all .2s var(--ease);}
+.att-btn.present.active{background:rgba(59,193,122,0.18);border-color:var(--green);color:var(--green);}
+.att-btn.absent.active{background:rgba(225,86,86,0.18);border-color:var(--red);color:#ff9d9d;}
+.att-btn:hover{filter:brightness(1.2);}
+
+/* ============================================================
+   MODALS / TOASTS
+   ============================================================ */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.65);backdrop-filter:blur(4px);z-index:800;display:none;align-items:center;justify-content:center;padding:20px;}
+.overlay.show{display:flex;animation:fadeIn .25s var(--ease);}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.modal-box{
+  width:min(520px,94vw);max-height:88vh;overflow-y:auto;
+  background:linear-gradient(180deg,#151513,#101010);
+  border:1px solid var(--border-glass-strong);border-radius:var(--radius-lg);
+  padding:28px;box-shadow:var(--shadow-deep);
+  animation:riseIn .35s var(--ease);
+}
+.modal-title{font-size:18px;font-weight:800;margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+.modal-actions{display:flex;gap:10px;margin-top:22px;}
+.photo-upload{display:flex;align-items:center;gap:16px;margin-bottom:18px;}
+.photo-preview{width:70px;height:70px;border-radius:50%;object-fit:cover;background:#1c1c1c;border:2px dashed var(--border-glass-strong);display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--text-faint);flex-shrink:0;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+.toast-container{position:fixed;top:20px;left:20px;z-index:1000;display:flex;flex-direction:column;gap:10px;}
+.toast{
+  padding:14px 20px;border-radius:12px;background:#161613;border:1px solid var(--border-glass-strong);
+  box-shadow:var(--shadow-soft);font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:10px;
+  animation:toastIn .35s var(--ease); min-width:220px;
+}
+.toast.success{border-color:rgba(59,193,122,0.4);}
+.toast.error{border-color:rgba(225,86,86,0.4);}
+@keyframes toastIn{from{opacity:0;transform:translateX(-30px);}to{opacity:1;transform:translateX(0);}}
+
+/* Profile page */
+.profile-header{display:flex;align-items:center;gap:20px;flex-wrap:wrap;}
+.profile-photo-lg{width:92px;height:92px;border-radius:50%;object-fit:cover;border:3px solid var(--gold);background:#1c1c1c;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:var(--gold-light);}
+.profile-name{font-size:22px;font-weight:800;}
+.profile-sub{color:var(--text-dim);font-size:13.5px;margin-top:4px;}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:20px;}
+.info-tile{padding:16px;}
+.info-tile-label{font-size:12px;color:var(--text-faint);margin-bottom:6px;}
+.info-tile-value{font-size:15px;font-weight:700;}
+.back-link{display:inline-flex;align-items:center;gap:6px;color:var(--gold-light);font-size:13.5px;font-weight:700;margin-bottom:16px;}
+
+/* Backdrop for mobile sidebar */
+.sidebar-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:190;display:none;}
+.sidebar-backdrop.show{display:block;}
+
+/* Responsive */
+@media(max-width:900px){
+  .sidebar{transform:translateX(280px);transition:transform .3s var(--ease);}
+  .sidebar.open{transform:translateX(0);}
+  .main-area{margin-right:0;}
+  .hamburger{display:flex;}
+  .navbar-date{display:none;}
+}
+@media(max-width:560px){
+  .page{padding:20px 16px 50px;}
+  .form-row{grid-template-columns:1fr;}
+  .search-wrap{max-width:none;}
+  .user-name{display:none;}
+}
+</style>
+</head>
+<body>
+
+<div id="loadingScreen">
+  <div class="loader-ball"></div>
+  <div class="loader-text">TORAINTO ACADEMY</div>
+</div>
+
+<!-- ============================================================
+     LOGIN SCREEN
+     ============================================================ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-crest">⚽</div>
+    <div class="login-title">Torainto Academy</div>
+    <div class="login-sub">نظام إدارة الأكاديمية — تسجيل الدخول</div>
+    <div class="login-error" id="loginError">⚠️ <span>اسم المستخدم أو كلمة المرور غير صحيحة</span></div>
+    <form id="loginForm">
+      <div class="field">
+        <label>اسم المستخدم</label>
+        <input type="text" id="loginUser" autocomplete="username" placeholder="أدخل اسم المستخدم">
+      </div>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <input type="password" id="loginPass" autocomplete="current-password" placeholder="أدخل كلمة المرور">
+      </div>
+      <button type="submit" class="btn btn-gold btn-block">دخول</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================================
+     APP SHELL
+     ============================================================ -->
+<div id="appShell">
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-crest">⚽</div>
+      <div>
+        <div class="brand-name" id="brandNameSidebar">Torainto Academy</div>
+        <div class="brand-sub">ADMIN PANEL</div>
+      </div>
+    </div>
+    <nav id="navList">
+      <div class="nav-item" data-page="dashboard"><span class="nav-icon">🏠</span> لوحة التحكم</div>
+      <div class="nav-item" data-page="training"><span class="nav-icon">📅</span> تمرين اليوم</div>
+      <div class="nav-item" data-page="players"><span class="nav-icon">👥</span> اللاعبون</div>
+      <div class="nav-item" data-page="birthyears"><span class="nav-icon">🎂</span> المواليد</div>
+      <div class="nav-item" data-page="subscriptions"><span class="nav-icon">💳</span> الاشتراكات</div>
+      <div class="nav-item" data-page="settings"><span class="nav-icon">⚙️</span> الإعدادات</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="pitch-divider"></div>
+      <button class="btn btn-gold btn-block" data-action="open-add-player">+ إضافة لاعب</button>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <div class="navbar">
+      <button class="hamburger" id="hamburgerBtn">☰</button>
+      <div class="search-wrap">
+        <input type="text" id="globalSearch" placeholder="ابحث عن لاعب بالاسم...">
+        <span class="search-icon">🔍</span>
+      </div>
+      <div class="navbar-right">
+        <div class="navbar-date"><b id="navToday">-</b><span id="navDay">-</span></div>
+        <div class="user-chip">
+          <div class="user-avatar">ب</div>
+          <div class="user-name">بسملة</div>
+        </div>
+        <button class="logout-btn" id="logoutBtn" title="تسجيل الخروج">⏻</button>
+      </div>
+    </div>
+    <div id="pageContent"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODALS
+     ============================================================ -->
+<div class="overlay" id="modalOverlay">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* ================================================================
+   SECTION 1: CONSTANTS & STATE
+   ================================================================ */
+const STORAGE_KEYS = {
+  players: 'ta_players',
+  settings: 'ta_settings',
+  auth: 'ta_auth_session'
+};
+const CREDENTIALS = { username: 'Basmala', password: '102030' };
+const BIRTH_YEARS = [2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020];
+const DAY_KEYS = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const DAY_LABELS_AR = {sunday:'الأحد',monday:'الإثنين',tuesday:'الثلاثاء',wednesday:'الأربعاء',thursday:'الخميس',friday:'الجمعة',saturday:'السبت'};
+
+const DEFAULT_SETTINGS = {
+  academyName: 'Torainto Academy',
+  trainingDays: ['sunday','thursday'],
+  trainingTime: '20:00',
+  defaultSubscriptionAmount: 300
+};
+
+let state = {
+  players: [],
+  settings: { ...DEFAULT_SETTINGS },
+  currentPage: 'dashboard',
+  currentBirthYear: null,
+  currentSubFilter: 'all',
+  searchQuery: '',
+  lastPageBeforeSearch: 'dashboard',
+  pendingPhotoData: null,
+  editingPlayerId: null,
+  confirmCallback: null
+};
+
+/* ================================================================
+   SECTION 2: STORAGE HELPERS
+   ================================================================ */
+function loadData(){
+  try{
+    const p = localStorage.getItem(STORAGE_KEYS.players);
+    state.players = p ? JSON.parse(p) : [];
+  }catch(e){ state.players = []; }
+  try{
+    const s = localStorage.getItem(STORAGE_KEYS.settings);
+    state.settings = s ? { ...DEFAULT_SETTINGS, ...JSON.parse(s) } : { ...DEFAULT_SETTINGS };
+  }catch(e){ state.settings = { ...DEFAULT_SETTINGS }; }
+}
+function savePlayers(){
+  localStorage.setItem(STORAGE_KEYS.players, JSON.stringify(state.players));
+}
+function saveSettings(){
+  localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
+}
+
+/* ================================================================
+   SECTION 3: DATE / UTILITY HELPERS
+   ================================================================ */
+function pad(n){ return n < 10 ? '0'+n : ''+n; }
+function todayDateObj(){ const d = new Date(); d.setHours(0,0,0,0); return d; }
+function todayStr(){ return dateToKey(todayDateObj()); }
+function dateToKey(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function keyToDate(k){ const [y,m,day] = k.split('-').map(Number); const d = new Date(y, m-1, day); d.setHours(0,0,0,0); return d; }
+function formatDateArabic(k){ if(!k) return '—'; const [y,m,day] = k.split('-').map(Number); return `${day}/${m}/${y}`; }
+function dayKeyOf(d){ return DAY_KEYS[d.getDay()]; }
+function addMonths(dateObj, n){
+  const d = new Date(dateObj);
+  const day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth()+n);
+  const lastDay = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+  d.setDate(Math.min(day, lastDay));
+  return d;
+}
+function diffInDays(a,b){ return Math.round((a - b) / 86400000); }
+function uid(){ return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8); }
+function escapeHtml(str){
+  if(str === null || str === undefined) return '';
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function getInitial(name){ return (name || '؟').trim().charAt(0); }
+
+/* ================================================================
+   SECTION 4: TRAINING LOGIC
+   ================================================================ */
+function isTrainingDay(dateObj){
+  return state.settings.trainingDays.includes(dayKeyOf(dateObj));
+}
+function getNextTrainingDate(fromDateObj){
+  for(let i=1;i<=14;i++){
+    const candidate = new Date(fromDateObj);
+    candidate.setDate(candidate.getDate()+i);
+    if(isTrainingDay(candidate)) return candidate;
+  }
+  return null;
+}
+
+/* ================================================================
+   SECTION 5: PLAYER / ATTENDANCE / SUBSCRIPTION LOGIC
+   ================================================================ */
+function sortedPlayers(list){
+  return [...list].sort((a,b)=> a.name.localeCompare(b.name, 'ar'));
+}
+function getAttendanceStats(player){
+  const present = player.attendance.filter(a=>a.status==='present').length;
+  const absent = player.attendance.filter(a=>a.status==='absent').length;
+  const total = present + absent;
+  const pct = total ? Math.round((present/total)*100) : 0;
+  return { present, absent, total, pct };
+}
+function getAttendanceForDate(player, dateKey){
+  return player.attendance.find(a=>a.date===dateKey) || null;
+}
+function setAttendance(player, dateKey, status){
+  const existing = getAttendanceForDate(player, dateKey);
+  if(existing){ existing.status = status; }
+  else{ player.attendance.push({date:dateKey, status}); }
+}
+function getSubscriptionStatus(player){
+  if(!player.nextPayment) return 'expired';
+  const next = keyToDate(player.nextPayment);
+  const diff = diffInDays(next, todayDateObj());
+  if(diff < 0) return 'expired';
+  if(diff <= 7) return 'expiring';
+  return 'active';
+}
+function subscriptionMeta(status){
+  if(status==='active') return {label:'نشط', cls:'badge-green', icon:'🟢'};
+  if(status==='expiring') return {label:'قريبة الانتهاء', cls:'badge-yellow', icon:'🟡'};
+  return {label:'منتهي', cls:'badge-red', icon:'🔴'};
+}
+function findDuplicatePlayer(name, birthYear, excludeId){
+  const n = name.trim().toLowerCase();
+  return state.players.find(p => p.id !== excludeId && p.name.trim().toLowerCase()===n && Number(p.birthYear)===Number(birthYear));
+}
+function markPayment(player){
+  const today = todayDateObj();
+  player.lastPayment = dateToKey(today);
+  player.nextPayment = dateToKey(addMonths(today, 1));
+  if(!player.subscriptionAmount){ player.subscriptionAmount = state.settings.defaultSubscriptionAmount; }
+  savePlayers();
+}
+
+/* ================================================================
+   SECTION 6: TOASTS
+   ================================================================ */
+function showToast(message, type='success'){
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.innerHTML = `<span>${type==='success' ? '✅' : '⚠️'}</span><span>${escapeHtml(message)}</span>`;
+  container.appendChild(el);
+  setTimeout(()=>{
+    el.style.transition='opacity .3s, transform .3s';
+    el.style.opacity='0'; el.style.transform='translateX(-30px)';
+    setTimeout(()=>el.remove(), 300);
+  }, 2800);
+}
+
+/* ================================================================
+   SECTION 7: MODAL SYSTEM
+   ================================================================ */
+function openModal(html){
+  document.getElementById('modalBox').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function closeModal(){
+  document.getElementById('modalOverlay').classList.remove('show');
+  document.getElementById('modalBox').innerHTML = '';
+  state.pendingPhotoData = null;
+  state.editingPlayerId = null;
+  state.confirmCallback = null;
+}
+function openConfirm(message, onConfirm){
+  state.confirmCallback = onConfirm;
+  openModal(`
+    <div class="modal-title">⚠️ تأكيد</div>
+    <p style="color:var(--text-dim);font-size:14.5px;line-height:1.8;">${escapeHtml(message)}</p>
+    <div class="modal-actions">
+      <button class="btn btn-danger" style="flex:1" data-action="confirm-yes">نعم</button>
+      <button class="btn btn-ghost" style="flex:1" data-action="modal-close">إلغاء</button>
+    </div>
+  `);
+}
+
+/* ================================================================
+   SECTION 8: PLAYER FORM MODAL
+   ================================================================ */
+function openPlayerForm(playerId){
+  state.editingPlayerId = playerId || null;
+  const player = playerId ? state.players.find(p=>p.id===playerId) : null;
+  state.pendingPhotoData = player ? player.photo : null;
+
+  const yearsOptions = BIRTH_YEARS.map(y=>`<option value="${y}" ${player && Number(player.birthYear)===y?'selected':''}>${y}</option>`).join('');
+
+  openModal(`
+    <div class="modal-title">${player ? '✏️ تعديل بيانات اللاعب' : '➕ إضافة لاعب جديد'}</div>
+    <div class="photo-upload">
+      <div class="photo-preview" id="photoPreview">${player && player.photo ? `<img src="${player.photo}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : '📷'}</div>
+      <div>
+        <input type="file" accept="image/*" id="photoInput" style="display:none;">
+        <button type="button" class="btn btn-ghost" id="photoBtn">اختر صورة</button>
+        <div style="font-size:11.5px;color:var(--text-faint);margin-top:6px;">اختياري</div>
+      </div>
+    </div>
+    <div class="field">
+      <label>الاسم الكامل</label>
+      <input type="text" id="pfName" placeholder="اسم اللاعب" value="${player ? escapeHtml(player.name) : ''}">
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label>سنة الميلاد</label>
+        <select id="pfYear">${yearsOptions}</select>
+      </div>
+      <div class="field">
+        <label>رقم هاتف ولي الأمر</label>
+        <input type="tel" id="pfPhone" placeholder="01xxxxxxxxx" value="${player ? escapeHtml(player.phone||'') : ''}">
+      </div>
+    </div>
+    <div class="field">
+      <label>ملاحظات</label>
+      <textarea id="pfNotes" placeholder="أي ملاحظات إضافية...">${player ? escapeHtml(player.notes||'') : ''}</textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-gold" style="flex:1" data-action="save-player">${player ? 'حفظ التعديلات' : 'إضافة اللاعب'}</button>
+      <button class="btn btn-ghost" style="flex:1" data-action="modal-close">إلغاء</button>
+    </div>
+  `);
+
+  document.getElementById('photoBtn').addEventListener('click', ()=> document.getElementById('photoInput').click());
+  document.getElementById('photoInput').addEventListener('change', function(e){
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev){
+      state.pendingPhotoData = ev.target.result;
+      document.getElementById('photoPreview').innerHTML = `<img src="${ev.target.result}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">`;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function handleSavePlayer(){
+  const name = document.getElementById('pfName').value.trim();
+  const birthYear = document.getElementById('pfYear').value;
+  const phone = document.getElementById('pfPhone').value.trim();
+  const notes = document.getElementById('pfNotes').value.trim();
+
+  if(!name){ showToast('يرجى إدخال اسم اللاعب', 'error'); return; }
+
+  const dup = findDuplicatePlayer(name, birthYear, state.editingPlayerId);
+  if(dup){ showToast('اللاعب موجود بالفعل', 'error'); return; }
+
+  if(state.editingPlayerId){
+    const player = state.players.find(p=>p.id===state.editingPlayerId);
+    player.name = name;
+    player.birthYear = birthYear;
+    player.phone = phone;
+    player.notes = notes;
+    player.photo = state.pendingPhotoData || null;
+    showToast('تم حفظ التعديلات بنجاح');
+  }else{
+    state.players.push({
+      id: uid(),
+      name, birthYear, phone, notes,
+      photo: state.pendingPhotoData || null,
+      subscriptionAmount: state.settings.defaultSubscriptionAmount,
+      lastPayment: null,
+      nextPayment: null,
+      attendance: []
+    });
+    showToast('تمت إضافة اللاعب بنجاح');
+  }
+  savePlayers();
+  closeModal();
+  renderPage(state.currentPage);
+}
+
+function handleDeletePlayer(playerId){
+  openConfirm('هل أنت متأكد من حذف هذا اللاعب؟ لا يمكن التراجع عن هذا الإجراء.', ()=>{
+    state.players = state.players.filter(p=>p.id!==playerId);
+    savePlayers();
+    closeModal();
+    showToast('تم حذف اللاعب');
+    navigateTo('players');
+  });
+}
+
+/* ================================================================
+   SECTION 9: RENDER — SHARED COMPONENTS
+   ================================================================ */
+function renderRing(pct, size=56){
+  const r = (size/2) - 5;
+  const circ = 2*Math.PI*r;
+  const offset = circ - (pct/100)*circ;
+  return `
+    <div class="ring-wrap" style="width:${size}px;height:${size}px;">
+      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+        <circle class="ring-bg" cx="${size/2}" cy="${size/2}" r="${r}"></circle>
+        <circle class="ring-fg" cx="${size/2}" cy="${size/2}" r="${r}" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"></circle>
+      </svg>
+      <div class="ring-label">${pct}%</div>
+    </div>
+  `;
+}
+function renderPlayerAvatar(player, size){
+  if(player.photo){
+    return `<img src="${player.photo}" class="player-photo" style="width:${size}px;height:${size}px;">`;
+  }
+  return `<div class="player-photo" style="width:${size}px;height:${size}px;">${escapeHtml(getInitial(player.name))}</div>`;
+}
+function renderPlayerCard(player){
+  const stats = getAttendanceStats(player);
+  const subStatus = getSubscriptionStatus(player);
+  const meta = subscriptionMeta(subStatus);
+  return `
+    <div class="glass-card player-card" data-action="view-profile" data-id="${player.id}">
+      <div class="player-top">
+        ${renderPlayerAvatar(player, 52)}
+        <div style="flex:1;min-width:0;">
+          <div class="player-name">${escapeHtml(player.name)}</div>
+          <div class="player-year">مواليد ${player.birthYear}</div>
+        </div>
+        ${renderRing(stats.pct, 46)}
+      </div>
+      <div class="pitch-divider" style="margin:2px 0;"></div>
+      <div class="player-stats-row">
+        <span>✅ ${stats.present} &nbsp; ❌ ${stats.absent}</span>
+        <span class="badge ${meta.cls}">${meta.icon} ${meta.label}</span>
+      </div>
+      <div class="player-meta-line">آخر دفعة: ${formatDateArabic(player.lastPayment)} &nbsp;|&nbsp; القادمة: ${formatDateArabic(player.nextPayment)}</div>
+    </div>
+  `;
+}
+function renderEmptyState(icon, title, sub){
+  return `<div class="empty-state glass-card">
+    <div class="empty-icon">${icon}</div>
+    <div class="empty-title">${escapeHtml(title)}</div>
+    <div>${escapeHtml(sub||'')}</div>
+  </div>`;
+}
+
+/* ================================================================
+   SECTION 10: RENDER — DASHBOARD
+   ================================================================ */
+function renderDashboard(){
+  const today = todayDateObj();
+  const todayKey = todayStr();
+  const trainingToday = isTrainingDay(today);
+
+  let presentToday = 0, absentToday = 0;
+  state.players.forEach(p=>{
+    const a = getAttendanceForDate(p, todayKey);
+    if(a && a.status==='present') presentToday++;
+    if(a && a.status==='absent') absentToday++;
+  });
+  const expiredCount = state.players.filter(p=>getSubscriptionStatus(p)==='expired').length;
+  const expiringCount = state.players.filter(p=>getSubscriptionStatus(p)==='expiring').length;
+
+  let trainingCardValue, trainingCardSub;
+  if(trainingToday){
+    trainingCardValue = 'نعم';
+    trainingCardSub = `اليوم ${DAY_LABELS_AR[dayKeyOf(today)]} — الساعة ${state.settings.trainingTime}`;
+  }else{
+    const next = getNextTrainingDate(today);
+    trainingCardValue = 'لا يوجد';
+    trainingCardSub = next ? `القادم: ${DAY_LABELS_AR[dayKeyOf(next)]} ${formatDateArabic(dateToKey(next))}` : '—';
+  }
+
+  const html = `
+    <div class="page-header">
+      <div class="page-title">لوحة التحكم<small>نظرة عامة على أداء الأكاديمية اليوم</small></div>
+    </div>
+    <div class="stats-grid">
+      <div class="glass-card stat-card clickable" data-action="goto" data-page="players"><div class="stat-glow"></div><div class="stat-icon">👥</div><div class="stat-value">${state.players.length}</div><div class="stat-label">عدد اللاعبين</div></div>
+      <div class="glass-card stat-card clickable" data-action="goto" data-page="training"><div class="stat-glow"></div><div class="stat-icon">✅</div><div class="stat-value">${presentToday}</div><div class="stat-label">الحضور اليوم</div></div>
+      <div class="glass-card stat-card clickable" data-action="goto" data-page="training"><div class="stat-glow"></div><div class="stat-icon">❌</div><div class="stat-value">${absentToday}</div><div class="stat-label">الغياب اليوم</div></div>
+      <div class="glass-card stat-card clickable" data-action="goto-sub-filter" data-filter="expired"><div class="stat-glow"></div><div class="stat-icon">💰</div><div class="stat-value">${expiredCount}</div><div class="stat-label">الاشتراكات المنتهية</div></div>
+      <div class="glass-card stat-card clickable" data-action="goto-sub-filter" data-filter="expiring"><div class="stat-glow"></div><div class="stat-icon">🟡</div><div class="stat-value">${expiringCount}</div><div class="stat-label">اشتراكات تنتهي خلال 7 أيام</div></div>
+      <div class="glass-card stat-card clickable" data-action="goto" data-page="training"><div class="stat-glow"></div><div class="stat-icon">📅</div><div class="stat-value" style="font-size:20px;">${trainingCardValue}</div><div class="stat-label">تمرين اليوم — ${trainingCardSub}</div></div>
+    </div>
+  `;
+  document.getElementById('pageContent').innerHTML = html;
+}
+
+/* ================================================================
+   SECTION 11: RENDER — TRAINING
+   ================================================================ */
+function renderTraining(){
+  const today = todayDateObj();
+  const todayKey = todayStr();
+  const trainingToday = isTrainingDay(today);
+  let body;
+
+  if(!trainingToday){
+    const next = getNextTrainingDate(today);
+    body = renderEmptyState('📅', 'لا يوجد تمرين اليوم', next ? `التمرين القادم: ${DAY_LABELS_AR[dayKeyOf(next)]} ${formatDateArabic(dateToKey(next))} — الساعة ${state.settings.trainingTime}` : '');
+  }else if(state.players.length===0){
+    body = renderEmptyState('👥', 'لا يوجد لاعبون بعد', 'أضف لاعبين لبدء تسجيل الحضور');
+  }else{
+    const rows = sortedPlayers(state.players).map(p=>{
+      const a = getAttendanceForDate(p, todayKey);
+      const status = a ? a.status : null;
+      return `
+        <tr>
+          <td style="display:flex;align-items:center;gap:10px;">${renderPlayerAvatar(p,34)} ${escapeHtml(p.name)}</td>
+          <td>${p.birthYear}</td>
+          <td>
+            <div class="attendance-btn-group">
+              <button class="att-btn present ${status==='present'?'active':''}" data-action="mark-attendance" data-id="${p.id}" data-status="present">✅ حاضر</button>
+              <button class="att-btn absent ${status==='absent'?'active':''}" data-action="mark-attendance" data-id="${p.id}" data-status="absent">❌ غائب</button>
+            </div>
+          </td>
+        </tr>`;
+    }).join('');
+    body = `
+      <div class="table-wrap glass-card">
+        <table>
+          <thead><tr><th>اللاعب</th><th>سنة الميلاد</th><th>الحضور</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  }
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="page-header">
+      <div class="page-title">${trainingToday ? 'تمرين اليوم' : 'التمرين'}<small>${formatDateArabic(todayKey)} — ${DAY_LABELS_AR[dayKeyOf(today)]}</small></div>
+    </div>
+    ${body}
+  `;
+}
+
+/* ================================================================
+   SECTION 12: RENDER — PLAYERS (ALL)
+   ================================================================ */
+function renderPlayersPage(){
+  const list = sortedPlayers(state.players);
+  const body = list.length ? `<div class="players-grid">${list.map(renderPlayerCard).join('')}</div>` : renderEmptyState('👥','لا يوجد لاعبون بعد','اضغط على "إضافة لاعب" من القائمة الجانبية للبدء');
+  document.getElementById('pageContent').innerHTML = `
+    <div class="page-header">
+      <div class="page-title">اللاعبون<small>إجمالي ${state.players.length} لاعب مسجل</small></div>
+      <button class="btn btn-gold" data-action="open-add-player">+ إضافة لاعب</button>
+    </div>
+    ${body}
+  `;
+}
+
+/* ================================================================
+   SECTION 13: RENDER — BIRTH YEARS
+   ================================================================ */
+function renderBirthYearsPage(){
+  const cards = BIRTH_YEARS.map(y=>{
+    const count = state.players.filter(p=>Number(p.birthYear)===y).length;
+    return `<div class="glass-card year-card" data-action="view-year" data-year="${y}">
+      <div class="year-num">${y}</div>
+      <div class="year-count">${count} لاعب</div>
+    </div>`;
+  }).join('');
+  document.getElementById('pageContent').innerHTML = `
+    <div class="page-header"><div class="page-title">المواليد<small>تصفح اللاعبين حسب سنة الميلاد</small></div></div>
+    <div class="year-grid">${cards}</div>
+  `;
+}
+
+function renderBirthYearDetail(year){
+  const list = sortedPlayers(state.players.filter(p=>Number(p.birthYear)===Number(year)));
+  const todayKey = todayStr();
+  let presentToday=0, absentToday=0;
+  list.forEach(p=>{
+    const a = getAttendanceForDate(p, todayKey);
+    if(a && a.status==='present') presentToday++;
+    if(a && a.status==='absent') absentToday++;
+  });
+  const totalAttPct = (() => {
+    let present=0, total=0;
+    list.forEach(p=>{ const s = getAttendanceStats(p); present+=s.present; total+=s.total; });
+    return total ? Math.round((present/total)*100) : 0;
+  })();
+  const expired = list.filter(p=>getSubscriptionStatus(p)==='expired').length;
+  const expiring = list.filter(p=>getSubscriptionStatus(p)==='expiring').length;
+
+  const statsHtml = `
+    <div class="stats-grid">
+      <div class="glass-card stat-card"><div class="stat-icon">👥</div><div class="stat-value">${list.length}</div><div class="stat-label">عدد اللاعبين</div></div>
+      <div class="glass-card stat-card"><div class="stat-icon">✅</div><div class="stat-value">${presentToday}</div><div class="stat-label">الحاضرون اليوم</div></div>
+      <div class="glass-card stat-card"><div class="stat-icon">❌</div><div class="stat-value">${absentToday}</div><div class="stat-label">الغائبون اليوم</div></div>
+      <div class="glass-card stat-card"><div class="stat-icon">📊</div><div class="stat-value">${totalAttPct}%</div><div class="stat-label">نسبة الحضور</div></div>
+      <div class="glass-card stat-card"><div class="stat-icon">🔴</div><div class="stat-value">${expired}</div><div class="stat-label">اشتراكات منتهية</div></div>
+      <div class="glass-card stat-card"><div class="stat-icon">🟡</div><div class="stat-value">${expiring}</div><div class="stat-label">تنتهي قريبًا</div></div>
+    </div>
+  `;
+  const body = list.length ? `<div class="players-grid">${list.map(renderPlayerCard).join('')}</div>` : renderEmptyState('🎂','لا يوجد لاعبون في هذه الفئة العمرية بعد','');
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="back-link" data-action="goto" data-page="birthyears">→ رجوع إلى المواليد</div>
+    <div class="page-header"><div class="page-title">مواليد ${year}<small>إحصائيات وقائمة اللاعبين</small></div></div>
+    ${statsHtml}
+    <div class="section-block">${body}</div>
+  `;
+}
+
+/* ================================================================
+   SECTION 14: RENDER — SUBSCRIPTIONS
+   ================================================================ */
+function renderSubscriptionsPage(){
+  const all = sortedPlayers(state.players);
+  const counts = {
+    all: all.length,
+    active: all.filter(p=>getSubscriptionStatus(p)==='active').length,
+    expiring: all.filter(p=>getSubscriptionStatus(p)==='expiring').length,
+    expired: all.filter(p=>getSubscriptionStatus(p)==='expired').length
+  };
+  const filtered = state.currentSubFilter==='all' ? all : all.filter(p=>getSubscriptionStatus(p)===state.currentSubFilter);
+  const tabs = [
+    {key:'all', label:`الكل (${counts.all})`},
+    {key:'active', label:`السارية (${counts.active})`},
+    {key:'expiring', label:`تنتهي قريبًا (${counts.expiring})`},
+    {key:'expired', label:`المنتهية (${counts.expired})`}
+  ].map(t=>`<button class="tab-btn ${state.currentSubFilter===t.key?'active':''}" data-action="sub-filter" data-filter="${t.key}">${t.label}</button>`).join('');
+
+  const body = filtered.length ? `<div class="players-grid">${filtered.map(renderPlayerCard).join('')}</div>` : renderEmptyState('💳','لا يوجد لاعبون في هذا التصنيف','');
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="page-header"><div class="page-title">الاشتراكات<small>متابعة حالة اشتراكات جميع اللاعبين</small></div></div>
+    <div class="tabs">${tabs}</div>
+    <div class="section-block">${body}</div>
+  `;
+}
+
+/* ================================================================
+   SECTION 15: RENDER — PLAYER PROFILE
+   ================================================================ */
+function renderProfilePage(playerId){
+  const player = state.players.find(p=>p.id===playerId);
+  if(!player){ navigateTo('players'); return; }
+  const stats = getAttendanceStats(player);
+  const subStatus = getSubscriptionStatus(player);
+  const meta = subscriptionMeta(subStatus);
+
+  const historyRows = [...player.attendance].sort((a,b)=> b.date.localeCompare(a.date)).map(a=>`
+    <tr>
+      <td>${formatDateArabic(a.date)}</td>
+      <td>${a.status==='present' ? '<span class="badge badge-green">✅ حاضر</span>' : '<span class="badge badge-red">❌ غائب</span>'}</td>
+    </tr>
+  `).join('') || `<tr><td colspan="2" style="text-align:center;color:var(--text-dim);padding:24px;">لا يوجد سجل حضور بعد</td></tr>`;
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="back-link" data-action="goto" data-page="players">→ رجوع إلى اللاعبين</div>
+    <div class="glass-card" style="padding:26px;">
+      <div class="profile-header">
+        ${player.photo ? `<img src="${player.photo}" class="profile-photo-lg">` : `<div class="profile-photo-lg">${escapeHtml(getInitial(player.name))}</div>`}
+        <div style="flex:1;">
+          <div class="profile-name">${escapeHtml(player.name)}</div>
+          <div class="profile-sub">مواليد ${player.birthYear} &nbsp;|&nbsp; ولي الأمر: ${escapeHtml(player.phone || 'غير مسجل')}</div>
+        </div>
+        ${renderRing(stats.pct, 72)}
+      </div>
+      ${player.notes ? `<div class="pitch-divider"></div><div style="color:var(--text-dim);font-size:13.5px;">📝 ${escapeHtml(player.notes)}</div>` : ''}
+      <div class="info-grid">
+        <div class="glass-card info-tile"><div class="info-tile-label">إجمالي الحضور</div><div class="info-tile-value">${stats.present}</div></div>
+        <div class="glass-card info-tile"><div class="info-tile-label">إجمالي الغياب</div><div class="info-tile-value">${stats.absent}</div></div>
+        <div class="glass-card info-tile"><div class="info-tile-label">نسبة الحضور</div><div class="info-tile-value">${stats.pct}%</div></div>
+        <div class="glass-card info-tile"><div class="info-tile-label">حالة الاشتراك</div><div class="info-tile-value"><span class="badge ${meta.cls}">${meta.icon} ${meta.label}</span></div></div>
+        <div class="glass-card info-tile"><div class="info-tile-label">آخر دفعة</div><div class="info-tile-value">${formatDateArabic(player.lastPayment)}</div></div>
+        <div class="glass-card info-tile"><div class="info-tile-label">الدفعة القادمة</div><div class="info-tile-value">${formatDateArabic(player.nextPayment)}</div></div>
+        <div class="glass-card info-tile"><div class="info-tile-label">قيمة الاشتراك</div><div class="info-tile-value">${player.subscriptionAmount || 0} ج.م</div></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-gold" data-action="mark-payment" data-id="${player.id}">💰 تم الدفع</button>
+        <button class="btn btn-ghost" data-action="edit-player" data-id="${player.id}">✏️ تعديل</button>
+        <button class="btn btn-danger" data-action="delete-player" data-id="${player.id}">🗑️ حذف</button>
+      </div>
+    </div>
+    <div class="section-block">
+      <div class="section-title">📋 سجل الحضور والغياب</div>
+      <div class="table-wrap glass-card">
+        <table><thead><tr><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>${historyRows}</tbody></table>
+      </div>
+    </div>
+  `;
+}
+
+/* ================================================================
+   SECTION 16: RENDER — SETTINGS
+   ================================================================ */
+function renderSettingsPage(){
+  const s = state.settings;
+  const dayCheckboxes = DAY_KEYS.map(d=>`
+    <label style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid rgba(255,255,255,0.07);cursor:pointer;">
+      <input type="checkbox" class="training-day-check" value="${d}" ${s.trainingDays.includes(d)?'checked':''}> ${DAY_LABELS_AR[d]}
+    </label>
+  `).join('');
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="page-header"><div class="page-title">الإعدادات<small>تخصيص إعدادات الأكاديمية</small></div></div>
+    <div class="glass-card" style="padding:26px;max-width:640px;">
+      <div class="field"><label>اسم الأكاديمية</label><input type="text" id="setAcademyName" value="${escapeHtml(s.academyName)}"></div>
+      <div class="field"><label>أيام التمرين</label>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">${dayCheckboxes}</div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>وقت التمرين</label><input type="time" id="setTrainingTime" value="${s.trainingTime}"></div>
+        <div class="field"><label>قيمة الاشتراك الافتراضية (ج.م)</label><input type="number" id="setSubAmount" value="${s.defaultSubscriptionAmount}"></div>
+      </div>
+      <button class="btn btn-gold" data-action="save-settings">💾 حفظ الإعدادات</button>
+    </div>
+
+    <div class="section-block">
+      <div class="section-title">📦 النسخ الاحتياطي</div>
+      <div class="glass-card" style="padding:26px;max-width:640px;display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn btn-ghost" data-action="export-data">⬇️ تصدير البيانات</button>
+        <button class="btn btn-ghost" data-action="import-data">⬆️ استيراد البيانات</button>
+        <input type="file" id="importFileInput" accept="application/json" style="display:none;">
+      </div>
+    </div>
+  `;
+}
+
+function handleSaveSettings(){
+  const name = document.getElementById('setAcademyName').value.trim() || DEFAULT_SETTINGS.academyName;
+  const time = document.getElementById('setTrainingTime').value || DEFAULT_SETTINGS.trainingTime;
+  const amount = Number(document.getElementById('setSubAmount').value) || DEFAULT_SETTINGS.defaultSubscriptionAmount;
+  const checked = Array.from(document.querySelectorAll('.training-day-check:checked')).map(c=>c.value);
+
+  state.settings.academyName = name;
+  state.settings.trainingTime = time;
+  state.settings.defaultSubscriptionAmount = amount;
+  state.settings.trainingDays = checked.length ? checked : DEFAULT_SETTINGS.trainingDays;
+  saveSettings();
+  applyBranding();
+  showToast('تم حفظ الإعدادات بنجاح');
+  renderPage(state.currentPage);
+}
+
+function exportData(){
+  const payload = {
+    players: state.players,
+    settings: state.settings,
+    exportedAt: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `torainto-academy-backup-${todayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast('تم تصدير البيانات بنجاح');
+}
+function importDataFile(file){
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const data = JSON.parse(e.target.result);
+      if(!data.players || !data.settings) throw new Error('invalid');
+      state.players = data.players;
+      state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+      savePlayers();
+      saveSettings();
+      applyBranding();
+      showToast('تم استيراد البيانات بنجاح');
+      renderPage(state.currentPage);
+    }catch(err){
+      showToast('ملف غير صالح، تعذر استيراد البيانات', 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ================================================================
+   SECTION 17: RENDER — SEARCH RESULTS
+   ================================================================ */
+function renderSearchResults(query){
+  const q = query.trim().toLowerCase();
+  const results = sortedPlayers(state.players.filter(p=>p.name.toLowerCase().includes(q)));
+  const body = results.length ? `<div class="players-grid">${results.map(renderPlayerCard).join('')}</div>` : renderEmptyState('🔍', 'لا توجد نتائج', `لم يتم العثور على لاعبين باسم "${query}"`);
+  document.getElementById('pageContent').innerHTML = `
+    <div class="page-header"><div class="page-title">نتائج البحث<small>${results.length} نتيجة عن "${escapeHtml(query)}"</small></div></div>
+    ${body}
+  `;
+}
+
+/* ================================================================
+   SECTION 18: PAGE ROUTER
+   ================================================================ */
+function navigateTo(page, extra){
+  state.currentPage = page;
+  document.getElementById('globalSearch').value = '';
+  state.searchQuery = '';
+  if(page==='birthyear-detail') state.currentBirthYear = extra;
+  updateActiveNav(page);
+  renderPage(page, extra);
+  closeSidebarMobile();
+  window.scrollTo(0,0);
+}
+function updateActiveNav(page){
+  document.querySelectorAll('.nav-item').forEach(item=>{
+    item.classList.toggle('active', item.dataset.page===page || (page==='birthyear-detail' && item.dataset.page==='birthyears') || (page==='profile' && item.dataset.page==='players'));
+  });
+}
+function renderPage(page, extra){
+  switch(page){
+    case 'dashboard': renderDashboard(); break;
+    case 'training': renderTraining(); break;
+    case 'players': renderPlayersPage(); break;
+    case 'birthyears': renderBirthYearsPage(); break;
+    case 'birthyear-detail': renderBirthYearDetail(extra !== undefined ? extra : state.currentBirthYear); break;
+    case 'subscriptions': renderSubscriptionsPage(); break;
+    case 'settings': renderSettingsPage(); break;
+    case 'profile': renderProfilePage(extra); break;
+    default: renderDashboard();
+  }
+}
+
+/* ================================================================
+   SECTION 19: NAVBAR CLOCK / BRANDING
+   ================================================================ */
+function updateNavbarDate(){
+  const today = todayDateObj();
+  document.getElementById('navToday').textContent = formatDateArabic(todayStr());
+  document.getElementById('navDay').textContent = DAY_LABELS_AR[dayKeyOf(today)];
+}
+function applyBranding(){
+  document.getElementById('brandNameSidebar').textContent = state.settings.academyName;
+  document.title = state.settings.academyName + ' | نظام إدارة الأكاديمية';
+}
+
+/* ================================================================
+   SECTION 20: SIDEBAR MOBILE TOGGLE
+   ================================================================ */
+function openSidebarMobile(){
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebarBackdrop').classList.add('show');
+}
+function closeSidebarMobile(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarBackdrop').classList.remove('show');
+}
+
+/* ================================================================
+   SECTION 21: AUTH
+   ================================================================ */
+function isLoggedIn(){ return sessionStorage.getItem(STORAGE_KEYS.auth) === '1'; }
+function doLogin(username, password){
+  if(username===CREDENTIALS.username && password===CREDENTIALS.password){
+    sessionStorage.setItem(STORAGE_KEYS.auth, '1');
+    showApp();
+    return true;
+  }
+  return false;
+}
+function doLogout(){
+  sessionStorage.removeItem(STORAGE_KEYS.auth);
+  document.getElementById('appShell').classList.remove('active');
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginForm').reset();
+}
+function showApp(){
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('appShell').classList.add('active');
+  applyBranding();
+  updateNavbarDate();
+  navigateTo('dashboard');
+}
+
+/* ================================================================
+   SECTION 22: EVENT WIRING
+   ================================================================ */
+function initEventListeners(){
+  // Login
+  document.getElementById('loginForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const u = document.getElementById('loginUser').value.trim();
+    const p = document.getElementById('loginPass').value;
+    const ok = doLogin(u,p);
+    if(!ok){
+      const err = document.getElementById('loginError');
+      err.classList.add('show');
+      setTimeout(()=>err.classList.remove('show'), 2500);
+    }
+  });
+
+  // Sidebar nav
+  document.getElementById('navList').addEventListener('click', function(e){
+    const item = e.target.closest('.nav-item');
+    if(item) navigateTo(item.dataset.page);
+  });
+
+  // Logout
+  document.getElementById('logoutBtn').addEventListener('click', doLogout);
+
+  // Mobile sidebar
+  document.getElementById('hamburgerBtn').addEventListener('click', openSidebarMobile);
+  document.getElementById('sidebarBackdrop').addEventListener('click', closeSidebarMobile);
+
+  // Global search
+  document.getElementById('globalSearch').addEventListener('input', function(e){
+    const q = e.target.value;
+    if(q.trim()===''){
+      if(state.currentPage==='search-results') renderPage(state.lastPageBeforeSearch);
+      return;
+    }
+    if(state.currentPage !== 'search-results'){
+      state.lastPageBeforeSearch = state.currentPage;
+      state.currentPage = 'search-results';
+    }
+    renderSearchResults(q);
+  });
+
+  // Modal close on backdrop click
+  document.getElementById('modalOverlay').addEventListener('click', function(e){
+    if(e.target.id==='modalOverlay') closeModal();
+  });
+
+  // Import file input (delegated set-up happens per render, but input persists in settings render)
+  document.body.addEventListener('change', function(e){
+    if(e.target.id==='importFileInput' && e.target.files[0]){
+      importDataFile(e.target.files[0]);
+    }
+  });
+
+  // Global delegated click handler for data-action elements
+  document.body.addEventListener('click', function(e){
+    const el = e.target.closest('[data-action]');
+    if(!el) return;
+    const action = el.dataset.action;
+
+    switch(action){
+      case 'open-add-player':
+        openPlayerForm(null);
+        break;
+      case 'save-player':
+        handleSavePlayer();
+        break;
+      case 'modal-close':
+        closeModal();
+        break;
+      case 'confirm-yes':
+        if(typeof state.confirmCallback === 'function') state.confirmCallback();
+        break;
+      case 'goto':
+        navigateTo(el.dataset.page);
+        break;
+      case 'goto-sub-filter':
+        state.currentSubFilter = el.dataset.filter;
+        navigateTo('subscriptions');
+        break;
+      case 'sub-filter':
+        state.currentSubFilter = el.dataset.filter;
+        renderSubscriptionsPage();
+        break;
+      case 'view-year':
+        navigateTo('birthyear-detail', el.dataset.year);
+        break;
+      case 'view-profile':
+        navigateTo('profile', el.dataset.id);
+        break;
+      case 'edit-player':
+        openPlayerForm(el.dataset.id);
+        break;
+      case 'delete-player':
+        handleDeletePlayer(el.dataset.id);
+        break;
+      case 'mark-payment': {
+        const player = state.players.find(p=>p.id===el.dataset.id);
+        if(player){
+          markPayment(player);
+          showToast('تم تسجيل الدفع بنجاح');
+          renderProfilePage(player.id);
+        }
+        break;
+      }
+      case 'mark-attendance': {
+        const player = state.players.find(p=>p.id===el.dataset.id);
+        if(player){
+          setAttendance(player, todayStr(), el.dataset.status);
+          savePlayers();
+          renderTraining();
+        }
+        break;
+      }
+      case 'save-settings':
+        handleSaveSettings();
+        break;
+      case 'export-data':
+        exportData();
+        break;
+      case 'import-data':
+        document.getElementById('importFileInput').click();
+        break;
+    }
+  });
+}
+
+/* ================================================================
+   SECTION 23: INIT
+   ================================================================ */
+function init(){
+  loadData();
+  initEventListeners();
+
+  setTimeout(function(){
+    document.getElementById('loadingScreen').classList.add('hidden');
+    if(isLoggedIn()){
+      showApp();
+    }else{
+      document.getElementById('loginScreen').style.display = 'flex';
+    }
+  }, 700);
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
